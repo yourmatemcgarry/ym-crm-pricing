@@ -80,8 +80,24 @@ const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 // ---- RSM resolution: mirrors the app (pin -> zone override -> postcode DB zone RSM -> 'Sales MGR')
 const pcNorm = pc => String(pc == null ? '' : pc).trim().replace(/^0+(?=\d)/, '');
 const pcGet = (map, pc) => { const raw = String(pc == null ? '' : pc).trim(); if (!raw) return ''; return (map || {})[raw] || (map || {})[pcNorm(raw)] || ''; };
+// Round 158: Paradiso territories (QLD + Northern NSW) - keep in step with the app's PARADISO_TERRITORIES
+const PARADISO_TERRITORIES = [
+  { rep: 'Eddie Morris', ranges: [[4600, 4999]] },
+  { rep: 'Ben Smith', ranges: [[4510, 4521], [4550, 4581]] },
+  { rep: 'Josh Pitts', ranges: [[4000, 4006], [4169, 4169]] },
+  { rep: 'Daisy Joy', ranges: [[4007, 4078], [4300, 4509]] },
+  { rep: 'Lauren Drews', ranges: [[4101, 4168], [4170, 4223], [4226, 4229]] },
+  { rep: 'Todd Greenland', ranges: [[4224, 4225], [4230, 4299], [2350, 2351], [2358, 2372], [2450, 2490]] },
+];
+export function paraRepForPostcode(pc) {
+  const n = parseInt(pcNorm(pc), 10); if (!isFinite(n)) return '';
+  for (const t of PARADISO_TERRITORIES) for (const r of t.ranges) if (n >= r[0] && n <= r[1]) return t.rep;
+  return '';
+}
 export function resolveRsm(o, c) {
   const pin = (c.customerRsmOverrides || {})[o.id]; if (pin) return pin;
+  const para = paraRepForPostcode(o.postcode); if (para) return para;
+  { const n = parseInt(pcNorm(o.postcode), 10); if (isFinite(n) && n >= 2300 && n <= 2499) return 'Sales MGR'; } // Hunter / mid-north-coast NSW: interstate
   const zone = pcGet(c.postcodeZoneOverrides, o.postcode) || pcGet(c.crm.postcodeZoneSeed, o.postcode) || '';
   if (!zone) return 'Sales MGR';
   const def = (c.crm.zoneDefsSeed || {})[zone];
