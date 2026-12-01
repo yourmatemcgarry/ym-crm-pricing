@@ -3679,7 +3679,7 @@ function applyRsmZoneOverrides() {
     ...Object.values(ZONE_DEFS_SEED).map(z => z.rsm).filter(Boolean),
     ...PARADISO_TERRITORIES.map(t => t.rep), // Round 158
     ...Object.values(customerRsmOverrides),
-  ])].sort();
+  ])].filter(r => r !== 'Paradiso Rep').sort(); // Round 158c
   pdbResolveRsms(); // Round 115: customer pin -> zone RSM -> 'Sales MGR'
   applySegments(); // Round 114
 }
@@ -4204,11 +4204,16 @@ function uniqueVals(field, src) {
   Object.values(src).forEach(o => { if (o[field]) set.add(o[field]); });
   return [...set].sort();
 }
+// Round 158b: show a Paradiso rep's territory next to their name ("Eddie Morris (North QLD)") while the team is new. Values stay the plain name.
+function repLabel(r) {
+  const t = (typeof PARADISO_TERRITORIES !== 'undefined') && PARADISO_TERRITORIES.find(x => x.rep === r);
+  return t ? r + ' (' + t.name + ')' : r;
+}
 function populateSelect(id, values) {
   const el = document.getElementById(id);
   values.forEach(v => {
     const opt = document.createElement('option');
-    opt.value = v; opt.textContent = v;
+    opt.value = v; opt.textContent = repLabel(v);
     el.appendChild(opt);
   });
 }
@@ -6530,12 +6535,15 @@ let bgZoneMsel = null;            // multi-select for Banner Gap Report "Zone" f
 // The two "by RSM" comparison charts at the top of the Team Dashboard are restricted to the
 // current active reps only, regardless of who else appears in the raw sales data (e.g. former
 // reps, house accounts) — update this list if the sales team roster changes.
-const PERF_TOP_CHART_RSMS = ['Josh Pitts', 'Kayla Miller'];
+// Round 158b: every rep with customers (the Paradiso territory reps joined Josh & Kayla). 'Paradiso Rep' = the old catch-all for customers outside the territory table.
+const PERF_TOP_CHART_RSMS = ['Josh Pitts', 'Kayla Miller', 'Eddie Morris', 'Ben Smith', 'Daisy Joy', 'Lauren Drews', 'Todd Greenland'];
+// The "calls logged" weekly target and the one-click PDF export stay with the reps who log calls / get a weekly report in the Hub.
+const PERF_CALLS_RSMS = ['Josh Pitts', 'Kayla Miller'];
 // Round 129: an RSM who has left (no outlets assigned any more) is dropped from the "active" list, so
 // the weekly-calls target and the All-Reps PDF export follow the team as it is today.
 function perfActiveTopRsms() {
   const owners = new Set(Object.values(outlets).map(o => o && o.rsm).filter(Boolean));
-  return PERF_TOP_CHART_RSMS.filter(r => owners.has(r));
+  return PERF_CALLS_RSMS.filter(r => owners.has(r));
 }
 
 function perfOutletFilter(scope) {
@@ -6780,7 +6788,7 @@ function perfListingTrioHtml(startVal, targetVal, nowVal, nowLabel, liveVal) {
 // started yet (relative to today, not the sales-data date) show no bar.
 const CALLS_PER_RSM_PER_WEEK_TARGET = 25;
 function perfCallsPerWeekData(scope, startDayIdx, endDayIdx) {
-  const rsms = scope === PERF_ALL ? PERF_TOP_CHART_RSMS.slice() : [scope];
+  const rsms = scope === PERF_ALL ? PERF_CALLS_RSMS.slice() : [scope];
   const numBins = Math.ceil((endDayIdx - startDayIdx + 1) / 7);
   const counts = new Array(numBins).fill(0);
   callNotes.forEach(c => {
@@ -6923,7 +6931,7 @@ function perfVolumeByRsmChart(startDayIdx, endDayIdx, rsmList) {
       return `<div class="bar-col" title="${escapeHtml(d.rsm)}: ${fmtNum(d.total)} L">
         <div class="bar-val">${fmtNum(d.total)}</div>
         <div class="bar-rect" style="--bar-h:${h}px; height:${h}px; background:var(--blue);"></div>
-        <div class="bar-wk">${escapeHtml(d.rsm)}</div>
+        <div class="bar-wk">${escapeHtml(repLabel(d.rsm))}</div>
       </div>`;
     }).join('')}
   </div>`;
@@ -6956,7 +6964,7 @@ function perfListingsByRsmChart(bucket, refEndDayIdx, cycleDays, rsmList, cssCla
         <div class="bar-val">${fmtNum(d.count)}</div>
         <div class="bar-sub">${d.upspw.toFixed(1)}/store/wk</div>
         <div class="bar-rect ${cssClass||''}" style="--bar-h:${h}px; height:${h}px;"></div>
-        <div class="bar-wk">${escapeHtml(d.rsm)}</div>
+        <div class="bar-wk">${escapeHtml(repLabel(d.rsm))}</div>
       </div>`;
     }).join('')}
   </div>`;
@@ -9933,7 +9941,7 @@ function renderTgRsmCharts() {
   el.innerHTML = `
     <h3 style="margin:0;">Volume, Listings &amp; VPL by RSM <span class="muted" style="font-weight:400; font-size:11px;">(FY${fy})</span></h3>
     <div class="hint" style="margin-top:4px;">One RSM's actual volume/listings/VPL against ${yearLabels.ly}, ${yearLabels.ly2}, and this FY's saved target. Keg charts are shown MONTHLY (Jul–Jun) rather than by quarter — kegs are priced by the FY Forecast tool per calendar month, and comparing a monthly-priced target against a quarterly "actual" understates the actual (a whole quarter's listings count includes anyone active even briefly during those 13 weeks, diluting the rate for a growing rep) — showing kegs monthly keeps the target and the actual measured over the same window, so a gap you see here is a real VPL gap, not a measurement artifact. Cartons are priced per quarter, so they stay Q1–Q4. If a keg target still looks meaningfully higher than ${yearLabels.ly}'s actual after that, check the VPL chart — the Keg Forecast tool's auto pricing is a MULTI-YEAR AVERAGE (not just ${yearLabels.ly}), so it can sit above last year specifically if an earlier year was unusually strong; override the month's VPL in the Keg Forecast tool above if this RSM's recent run-rate should carry more weight than the multi-year blend.</div>
-    <div class="fld" style="margin:10px 0 12px; max-width:260px;"><label>RSM</label><select onchange="tgChangeChartsRsm(this.value)">${rsmList.map(r=>`<option value="${escapeHtml(r)}" ${r===rsm?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select></div>
+    <div class="fld" style="margin:10px 0 12px; max-width:260px;"><label>RSM</label><select onchange="tgChangeChartsRsm(this.value)">${rsmList.map(r=>`<option value="${escapeHtml(r)}" ${r===rsm?'selected':''}>${escapeHtml(repLabel(r))}</option>`).join('')}</select></div>
     ${toggleHtml}
     ${kegCharts}
     ${cartonCharts}
@@ -14587,7 +14595,8 @@ function zoneForPostcode(pc) { return pcGet(postcodeZoneOverrides, pc) || pcGet(
 function rsmForZone(zone) {
   if (!zone) return '';
   const zoneDef = ZONE_DEFS_SEED[zone];
-  return rsmZoneOverrides[zone] || (zoneDef && zoneDef.rsm) || '';
+  const r = rsmZoneOverrides[zone] || (zoneDef && zoneDef.rsm) || '';
+  return r === 'Paradiso Rep' ? 'Sales MGR' : r; // Round 158c
 }
 function pdbAllOntap() { return [...new Set([...Object.values(outlets), ...Object.values(allOutlets)])]; }
 function pdbResolveZones() { pdbAllOntap().forEach(o => { o.zone = zoneForPostcode(o.postcode); o.paraTerritory = paraLabelForPostcode(o.postcode); }); } // Round 158: + Paradiso Territory
@@ -14638,7 +14647,7 @@ function pdbZoneOptionsHtml(selected, blankLabel) {
     zones.map(z => `<option value="${escapeHtml(z)}" ${z === selected ? 'selected' : ''}>${escapeHtml(z)}</option>`).join('');
 }
 function pdbRsmOptionsHtml(selected) {
-  return `<option value="">— No override —</option>` + pdbRsmChoices().map(r => `<option value="${escapeHtml(r)}" ${r === selected ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+  return `<option value="">— No override —</option>` + pdbRsmChoices().map(r => `<option value="${escapeHtml(r)}" ${r === selected ? 'selected' : ''}>${escapeHtml(repLabel(r))}</option>`).join('');
 }
 
 // ---- page state ----
@@ -14665,7 +14674,7 @@ function pdbRenderZones() {
   body.innerHTML = zones.map(z => {
     const d = ZONE_DEFS_SEED[z] || {};
     const ov = rsmZoneOverrides[z] || '';
-    const opts = `<option value="">Imported: ${escapeHtml(d.rsm || '—')}</option>` + pdbRsmChoices().map(r => `<option value="${escapeHtml(r)}" ${r === ov ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+    const opts = `<option value="">Imported: ${escapeHtml(d.rsm || '—')}</option>` + pdbRsmChoices().map(r => `<option value="${escapeHtml(r)}" ${r === ov ? 'selected' : ''}>${escapeHtml(repLabel(r))}</option>`).join('');
     const t = pdbEditTitle('zoneRsm', z);
     return `<tr>
       <td><strong>${escapeHtml(z)}</strong></td>
@@ -15233,8 +15242,8 @@ const BANNER_LISTS_DATA = {"generatedAt":"2026-11-12","meta":{"LMG":{"short":"LM
 // reverses the Round 121 "no per-customer pins" rule on purpose. Applied ONCE (flag), so later edits on the RSM
 // Zones page / pin list stick. Static build: applied here from localStorage; Netlify: applied server-side in data.mjs.
 const R141_ALLOC = {"zoneRsm":"Paradiso Rep","pinRsm":"Kayla Miller","zones":["ACT","Cairns","East Brisbane","Gold Coast","Granite Belt","Inner Brisbane North","Inner Brisbane South","Ipswich","Lockyer Valley","Logan/Beaudesert","Mackay / Airlie","Moreton Bay North","Moreton Bay South","NSW","NT","North Brisbane","Northern NSW","Northern Rivers","Outback Queensland North","Outback Queensland South","Rockhampton","SA","South Brisbane","Sunshine Coast North","Sunshine Coast South","TAS","Toowoomba","Townsville","VIC","WA","West Brisbane","Wide Bay Burnett North","Wide Bay Burnett South"],"pins":["10023","10161","10163","10172","1019","10283","10440","1055","11345","114983","114986","11859","11883","11884","12131","12186","124094","124303","125317","125538","125761","127650","12776","127762","129560","130094","130395","130837","131041","131295","132555","13282","133555","133609","134091","14358","1462","15662","16321","17526","17688","18361","18759","18919","19143","19519","20168","20741","21072","21352","2151","2152","21662","21773","22041","22383","23916","23975","23989","2421","24216","2422","2426","2427","24291","2463","26096","27334","27389","27436","28311","29879","31005","31300","31584","32336","32697","32801","33557","34868","35119","35153","36451","38044","38064","38605","38608","38730","40679","41474","41636","42010","42295","42701","4283","43315","43984","45055","45234","4822","4836","4845","4851","4878","4920","5129","51475","52165","632","637","663","678","694","699","733","75341","75447","75684","75767","75791","76217","76390","76612","76938","76939","76972","76989","77232","77424","77428","77458","77621","77804","78137","78173","78177","78669","78671","78936","79220","79279","79289","79385","79789","79904","79933","79934","79995","80128","80150","80216","80377","80576","80586","81085","81420","81801","81926","82150","82692","82747","82808","9309","9325","935","9505"]};
-function rsmForOutlet(o) { // Round 158: pin -> Paradiso territory rep -> zone RSM -> 'Sales MGR'
-  const pin = customerRsmOverrides && customerRsmOverrides[o.id]; if (pin) return pin;
+function rsmForOutlet(o) { // Round 158: pin -> Paradiso territory rep -> zone RSM -> 'Sales MGR'. The old catch-all 'Paradiso Rep' no longer exists: it is Sales MGR.
+  const pin = customerRsmOverrides && customerRsmOverrides[o.id]; if (pin) return pin === 'Paradiso Rep' ? 'Sales MGR' : pin;
   const t = paraTerritoryForPostcode(o.postcode); if (t) return t.rep;
   if (paraIsInterstatePc(o.postcode)) return 'Sales MGR';
   return rsmForZone(o.zone) || 'Sales MGR';
@@ -16368,7 +16377,7 @@ function nbCreateCustomer() {
     nbPersist(p); nbRenderAll(); toast('Customer created. Find them in Customer Visit, pricing and Orders. Their real Ontap ID replaces this once their first sale arrives.');
   }, null);
 }
-function nbOpts(list, cur) { return list.map(v => `<option value="${escapeHtml(v)}" ${v === cur ? 'selected' : ''}>${escapeHtml(v)}</option>`).join(''); }
+function nbOpts(list, cur) { return list.map(v => `<option value="${escapeHtml(v)}" ${v === cur ? 'selected' : ''}>${escapeHtml(repLabel(v))}</option>`).join(''); }
 function nbProfileHtml() {
   if (!nbEditingId) return '';
   const isNew = nbEditingId === 'new'; const p = isNew ? { stage: 'hitlist', channel: 'on', bannerType: 'independent', priority: 'medium', rsm: nbArr(nbFilter.rep)[0] || '', targetQuarter: nbArr(nbFilter.quarter)[0] || nbCurrentQuarterKey(), estUnitType: 'kegs', contact: {}, activity: [], links: [] } : nbById(nbEditingId);
@@ -16452,7 +16461,7 @@ function nbRenderAll() {
   const qOpts = `<option value="">All quarters</option>` + nbOpts(nbQuarterKeys(), f.quarter);
   const zOpts = `<option value="">All territories</option>` + nbOpts(nbZones(), f.zone);
   document.getElementById('nb_filters').innerHTML = `<div class="rowflex" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin:8px 0;">
-    <div class="fld" style="margin:0;"><label>Rep</label>${msdHtml('nb_rep', nbReps().map(v => [v, v]), f.rep, 'nbFRep', 'All reps')}</div>
+    <div class="fld" style="margin:0;"><label>Rep</label>${msdHtml('nb_rep', nbReps().map(v => [v, repLabel(v)]), f.rep, 'nbFRep', 'All reps')}</div>
     <div class="fld" style="margin:0;"><label>Quarter</label>${msdHtml('nb_quarter', nbQuarterKeys().map(v => [v, v]), f.quarter, 'nbFQuarter', 'All quarters')}</div>
     <div class="fld" style="margin:0;"><label>Channel</label>${msdHtml('nb_channel', [['on', 'On-premise'], ['off', 'Off-premise']], f.channel, 'nbFChannel')}</div>
     <div class="fld" style="margin:0;"><label>Territory</label>${msdHtml('nb_zone', nbZones().map(v => [v, v]), f.zone, 'nbFZone', 'All territories')}</div>
@@ -17080,7 +17089,7 @@ function qhRender(keepFocus) {
       <td><span class="badge ${nbStageCls(p.stage)}">${escapeHtml(nbStageLabel(p.stage))}</span></td>
       <td style="white-space:nowrap;"><button class="btn small secondary" onclick="nbPlanVisit('${p.id}')">Plan visit</button> <button class="btn small secondary" onclick="qhRemove('${p.id}')">Remove</button></td></tr>`; }).join('');
   const html = `<div class="rowflex" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin:8px 0;">
-      <div class="fld" style="margin:0;"><label>Rep</label>${sel('qhSetRsm', qhRsm, reps.map(r => [r, r]))}</div>
+      <div class="fld" style="margin:0;"><label>Rep</label>${sel('qhSetRsm', qhRsm, reps.map(r => [r, repLabel(r)]))}</div>
       <div class="fld" style="margin:0;"><label>Quarter</label>${sel('qhSetQuarter', qhQuarter, nbQuarterKeys().map(k => [k, k]))}</div>
       <div style="margin-left:auto;"><button class="btn small secondary" onclick="qhExportCsv()">Export CSV</button> <button class="btn small" onclick="document.querySelector('.tab-btn[data-tab=newbusiness]').click()">Open Sales Funnel →</button></div></div>
     <div class="nb-two" style="align-items:flex-start;">
@@ -20225,7 +20234,7 @@ function renderRepSummaryPage(keepFocus) {
     panel('Hit list', hlr.length, escapeHtml(nbCurrentQuarterKey()) + ' targets', '<th>Customer</th><th>Suburb</th><th>Type</th><th>Stage</th><th>Last order</th>', hlBody) + '</div>';
   var focusSearch = keepFocus && document.activeElement && document.activeElement.id === 'rs_search';
   root.innerHTML =
-    '<div class="rowflex no-print" style="gap:12px;flex-wrap:wrap;align-items:flex-end;"><div class="fld" style="margin:0;"><label>Rep</label><select onchange="rsSetRep(this.value)">' + reps.map(function (r) { return '<option value="' + escapeHtml(r) + '"' + (r === rsState.rep ? ' selected' : '') + '>' + escapeHtml(r) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="rowflex no-print" style="gap:12px;flex-wrap:wrap;align-items:flex-end;"><div class="fld" style="margin:0;"><label>Rep</label><select onchange="rsSetRep(this.value)">' + reps.map(function (r) { return '<option value="' + escapeHtml(r) + '"' + (r === rsState.rep ? ' selected' : '') + '>' + escapeHtml(repLabel(r)) + '</option>'; }).join('') + '</select></div>' +
     '<div class="fld" style="margin:0;"><label>Type</label>' + msdHtml('rs_type', types.map(function (t) { return [t, t]; }), rsState.type, 'rsTypeF') + '</div>' +
     '<div class="fld" style="margin:0;"><label>Zone</label>' + msdHtml('rs_zone', zones.map(function (t) { return [t, t]; }), rsState.zone, 'rsZoneF') + '</div>' +
     '<div class="fld" style="margin:0;"><label>Search</label><input id="rs_search" value="' + escapeHtml(rsState.search) + '" oninput="rsSetSearch(this.value)" placeholder="name or suburb"></div>' +

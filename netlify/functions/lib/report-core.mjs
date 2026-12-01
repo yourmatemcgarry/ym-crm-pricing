@@ -95,14 +95,14 @@ export function paraRepForPostcode(pc) {
   return '';
 }
 export function resolveRsm(o, c) {
-  const pin = (c.customerRsmOverrides || {})[o.id]; if (pin) return pin;
+  const pin = (c.customerRsmOverrides || {})[o.id]; if (pin) return pin === 'Paradiso Rep' ? 'Sales MGR' : pin; // Round 158c
   const para = paraRepForPostcode(o.postcode); if (para) return para;
   { const n = parseInt(pcNorm(o.postcode), 10); if (isFinite(n) && n >= 2300 && n <= 2499) return 'Sales MGR'; } // Hunter / mid-north-coast NSW: interstate
   const zone = pcGet(c.postcodeZoneOverrides, o.postcode) || pcGet(c.crm.postcodeZoneSeed, o.postcode) || '';
   if (!zone) return 'Sales MGR';
   const def = (c.crm.zoneDefsSeed || {})[zone];
   let rsm = (c.rsmZoneOverrides || {})[zone] || (def && def.rsm) || '';
-  if (!rsm || rsm === 'Unassigned') rsm = 'Sales MGR';
+  if (!rsm || rsm === 'Unassigned' || rsm === 'Paradiso Rep') rsm = 'Sales MGR'; // Round 158c
   return rsm;
 }
 
