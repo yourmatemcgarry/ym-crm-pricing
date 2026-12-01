@@ -144,6 +144,8 @@
   .bar-rect.role-ly { background:var(--muted); }
   .bar-rect.role-ly2 { background:var(--grey2); }
   .bar-chart .bar-wk { font-size:9.5px; color:var(--muted); margin-top:5px; text-align:center; white-space:nowrap; }
+  .dash-chart .bar-wk { white-space:normal; line-height:1.15; max-width:78px; word-break:break-word; } /* Round 158d: long rep + territory names wrap instead of stretching the chart */
+  .dash-chart .bar-col { min-width:0; }
   .bar-track { position:relative; width:100%; height:100px; display:flex; align-items:flex-end; justify-content:center; }
   .bar-legend { display:flex; gap:14px; align-items:center; font-size:11px; color:var(--muted); margin-bottom:6px; flex-wrap:wrap; }
   .bar-legend .bl-swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; background:var(--blue); }
@@ -7128,17 +7130,17 @@ function renderPerfPage() {
 
   document.getElementById('perf_detail').innerHTML = `
     <div class="rowflex" style="align-items:stretch; flex-wrap:wrap;">
-      <div class="panel" style="flex:1; min-width:240px;">
+      <div class="panel" style="flex:1; min-width:440px;">
         <h3 style="font-size:12.5px;">Total Volume by RSM <span class="muted" style="font-weight:400; font-size:10.5px;">(this quarter)</span></h3>
         <div class="hint" style="margin-bottom:4px; font-size:10.5px;">Josh &amp; Kayla, regardless of View above.</div>
         ${perfVolumeByRsmChart(startDayIdx, endDayIdx, topChartRsms)}
       </div>
-      <div class="panel" style="flex:1; min-width:240px;">
+      <div class="panel" style="flex:1; min-width:440px;">
         <h3 style="font-size:12.5px;">Keg Listings by RSM <span class="badge kegs" style="font-size:9px;">4-wk</span></h3>
         <div class="hint" style="margin-bottom:4px; font-size:10.5px;">${isCurrentQuarter ? "Live, rolling 4-week cycle." : `Fixed as of ${fmtDateObj(qEndIncl)}.`}</div>
         ${perfListingsByRsmChart('KEGS', refEndDayIdx, 28, topChartRsms, 'kegs')}
       </div>
-      <div class="panel" style="flex:1; min-width:240px;">
+      <div class="panel" style="flex:1; min-width:440px;">
         <h3 style="font-size:12.5px;">Carton Listings by RSM <span class="badge cartons" style="font-size:9px;">13-wk</span></h3>
         <div class="hint" style="margin-bottom:4px; font-size:10.5px;">${isCurrentQuarter ? "Live, rolling 13-week cycle." : `Fixed as of ${fmtDateObj(qEndIncl)}.`}</div>
         ${perfListingsByRsmChart('CARTONS', refEndDayIdx, 91, topChartRsms, 'cartons')}
