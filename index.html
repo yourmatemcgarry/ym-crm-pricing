@@ -1256,6 +1256,29 @@ select.seg-sel.seg-ov{border:2px solid #2b7bd6;}
       </div>
     </div>
 
+    <div class="panel no-print" style="margin-top:14px;">
+      <h2 style="margin:0;">Pin a customer to a different RSM</h2>
+      <div class="hint" style="margin-top:6px;">For the exception cases — e.g. one rep looks after a special account outside their normal territory. A pin wins over the Paradiso territory and the zone for that one customer only.</div>
+      <div class="rowflex" style="margin-top:12px; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="fld autocomplete" style="margin:0; min-width:280px;">
+          <label>Customer</label>
+          <input id="pdb_custSearch" placeholder="Search Ontap customers by name…" autocomplete="off">
+          <div class="ac-results" id="pdb_custResults"></div>
+        </div>
+        <div class="fld" style="margin:0;"><label>Pin to RSM</label><select id="pdb_custRsmSelect" style="min-width:220px;"></select></div>
+        <button class="btn small" onclick="pdbSaveCustomerRsm()">Save override</button>
+      </div>
+      <div class="hint" style="margin-top:8px;" id="pdb_custSelectedInfo"></div>
+
+      <h2 style="margin:18px 0 4px;">Your customer overrides <span class="muted" id="pdb_custOverridesCount" style="font-weight:400;"></span></h2>
+      <div class="tablewrap" style="margin-top:6px;">
+        <table class="datatable">
+          <thead><tr><th>Customer</th><th>Zone</th><th>Pinned RSM</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="pdb_custOverridesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 
   <!-- ================= VOLUME TRENDS ================= -->
@@ -14847,10 +14870,14 @@ function renderPostcodeDbPage() {
   document.getElementById('pdb_totalCount').textContent = `(${Object.keys(POSTCODE_ZONE_SEED).length.toLocaleString()} postcodes, ${Object.keys(ZONE_DEFS_SEED).length} zones)`;
   document.getElementById('pdb_zoneSelect').innerHTML = pdbZoneOptionsHtml('');
   pdbRenderOverridesTable();
+  pdbRenderCustomerOverridesTable(); // Round 158d: customer pin panel restored
 }
 // Called once from init() — wires up the postcode search input and the customer autocomplete.
 function pdbInitPage() {
   document.getElementById('pdb_search').addEventListener('input', pdbLookupPostcode);
+  pdbCustAc = setupAutocomplete('pdb_custSearch', 'pdb_custResults', outletList, outletLabel, id => {
+    pdbSelectCustomer(id);
+  }, [item => !!allOutlets[item.id] && !isPlaceholderOutletId(item.id)]);
   renderPostcodeDbPage();
 }
 function pdbSelectCustomer(id) {
