@@ -144,7 +144,9 @@
   .bar-rect.role-ly { background:var(--muted); }
   .bar-rect.role-ly2 { background:var(--grey2); }
   .bar-chart .bar-wk { font-size:9.5px; color:var(--muted); margin-top:5px; text-align:center; white-space:nowrap; }
-  .dash-chart .bar-wk { white-space:normal; line-height:1.15; max-width:78px; word-break:break-word; } /* Round 158d: long rep + territory names wrap instead of stretching the chart */
+  .dash-chart .bar-wk { white-space:normal; line-height:1.15; max-width:130px; word-break:break-word; height:34px; overflow:visible; } /* fixed label height = every bar starts on the same baseline */
+  .dash-chart .bar-rect { max-width:56px; }
+  .dash-chart { gap:14px; } /* Round 158e: long rep + territory names wrap instead of stretching the chart */
   .dash-chart .bar-col { min-width:0; }
   .bar-track { position:relative; width:100%; height:100px; display:flex; align-items:flex-end; justify-content:center; }
   .bar-legend { display:flex; gap:14px; align-items:center; font-size:11px; color:var(--muted); margin-bottom:6px; flex-wrap:wrap; }
@@ -6927,7 +6929,7 @@ function perfVolumeByRsmChart(startDayIdx, endDayIdx, rsmList) {
     return { rsm, total: keg + carton };
   }).sort((a,b) => b.total - a.total);
   const max = Math.max(1, ...data.map(d=>d.total));
-  return `<div class="bar-chart dash-chart" style="height:130px;">
+  return `<div class="bar-chart dash-chart" style="height:185px;">
     ${data.map(d => {
       const h = Math.max(2, Math.round((d.total/max)*105));
       return `<div class="bar-col" title="${escapeHtml(d.rsm)}: ${fmtNum(d.total)} L">
@@ -6959,7 +6961,7 @@ function perfListingsByRsmChart(bucket, refEndDayIdx, cycleDays, rsmList, cssCla
     return { rsm, count: stats.listingsCount, upspw };
   }).sort((a,b) => b.count - a.count);
   const max = Math.max(1, ...data.map(d=>d.count));
-  return `<div class="bar-chart dash-chart" style="height:150px;">
+  return `<div class="bar-chart dash-chart" style="height:205px;">
     ${data.map(d => {
       const h = Math.max(2, Math.round((d.count/max)*100));
       return `<div class="bar-col" title="${escapeHtml(d.rsm)}: ${fmtNum(d.count)} listings · ${d.upspw.toFixed(1)} units per store per week">
@@ -7130,17 +7132,17 @@ function renderPerfPage() {
 
   document.getElementById('perf_detail').innerHTML = `
     <div class="rowflex" style="align-items:stretch; flex-wrap:wrap;">
-      <div class="panel" style="flex:1; min-width:440px;">
+      <div class="panel" style="flex:1; min-width:100%;">
         <h3 style="font-size:12.5px;">Total Volume by RSM <span class="muted" style="font-weight:400; font-size:10.5px;">(this quarter)</span></h3>
-        <div class="hint" style="margin-bottom:4px; font-size:10.5px;">Josh &amp; Kayla, regardless of View above.</div>
+        <div class="hint" style="margin-bottom:4px; font-size:10.5px;">All reps, regardless of View above.</div>
         ${perfVolumeByRsmChart(startDayIdx, endDayIdx, topChartRsms)}
       </div>
-      <div class="panel" style="flex:1; min-width:440px;">
+      <div class="panel" style="flex:1; min-width:100%;">
         <h3 style="font-size:12.5px;">Keg Listings by RSM <span class="badge kegs" style="font-size:9px;">4-wk</span></h3>
         <div class="hint" style="margin-bottom:4px; font-size:10.5px;">${isCurrentQuarter ? "Live, rolling 4-week cycle." : `Fixed as of ${fmtDateObj(qEndIncl)}.`}</div>
         ${perfListingsByRsmChart('KEGS', refEndDayIdx, 28, topChartRsms, 'kegs')}
       </div>
-      <div class="panel" style="flex:1; min-width:440px;">
+      <div class="panel" style="flex:1; min-width:100%;">
         <h3 style="font-size:12.5px;">Carton Listings by RSM <span class="badge cartons" style="font-size:9px;">13-wk</span></h3>
         <div class="hint" style="margin-bottom:4px; font-size:10.5px;">${isCurrentQuarter ? "Live, rolling 13-week cycle." : `Fixed as of ${fmtDateObj(qEndIncl)}.`}</div>
         ${perfListingsByRsmChart('CARTONS', refEndDayIdx, 91, topChartRsms, 'cartons')}
